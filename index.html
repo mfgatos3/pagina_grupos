@@ -3,155 +3,248 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grupos Escolares - Conexión Simple</title>
+    <title>Constructor de Grupos Interactivo</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f8f9fa; color: #333; }
-        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-        h1 { color: #1e3799; text-align: center; margin-bottom: 5px; }
-        .step-box { background: #f1f2f6; border-radius: 8px; padding: 15px; margin-bottom: 20px; border-left: 4px solid #1e3799; }
-        .step-title { font-weight: bold; color: #1e3799; display: block; margin-bottom: 5px; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #1e3799; text-align: center; font-size: 1.8em; margin-bottom: 20px; }
+        
+        .card { background: #fff; border: 1px solid #e1e4e8; border-radius: 10px; padding: 15px; margin-bottom: 20px; }
         .input-group { display: flex; gap: 10px; margin-top: 10px; }
-        input[type="text"] { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 15px; }
-        button { background-color: #4a69bd; color: white; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
-        button:hover { background-color: #1e3799; }
-        .status { margin-top: 10px; padding: 10px; border-radius: 6px; display: none; text-align: center; font-size: 0.9em; }
-        #searchSection { margin-top: 30px; padding-top: 20px; border-top: 2px dashed #eee; display: none; }
-        .group-card { border: 1px solid #ddd; border-radius: 10px; margin-top: 15px; overflow: hidden; }
-        .group-header { background: #f8f9fa; padding: 10px 15px; border-bottom: 1px solid #ddd; font-weight: bold; display: flex; justify-content: space-between; }
-        .group-members { padding: 15px; line-height: 1.6; }
-        .shared-list { background: #e3fcef; padding: 8px 15px; font-size: 0.85em; color: #155724; border-top: 1px solid #d4edda; }
-        .badge { background: #27ae60; color: white; padding: 2px 8px; border-radius: 10px; margin-right: 5px; }
+        input { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; }
+        button { background: #4a69bd; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1e3799; }
+
+        /* Panel de Selección */
+        .selection-panel { background: #1e3799; color: white; padding: 20px; border-radius: 12px; margin-bottom: 25px; display: none; }
+        .selection-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .slot { background: rgba(255,255,255,0.1); border: 2px dashed rgba(255,255,255,0.3); padding: 10px; border-radius: 8px; text-align: center; min-height: 50px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .slot.filled { background: white; color: #1e3799; border-style: solid; border-color: #fff; }
+        .slot.complete { background: #27ae60; color: white; border-color: #2ecc71; }
+
+        /* Acordeones y Listas */
+        .subject-box { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+        .subject-header { background: #f8f9fa; padding: 12px 15px; cursor: pointer; display: flex; justify-content: space-between; font-weight: bold; border-bottom: 1px solid #eee; }
+        .subject-header:hover { background: #edf2f7; }
+        .subject-content { padding: 15px; display: none; }
+        .subject-content.active { display: block; }
+
+        .peer-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #f1f2f6; transition: background 0.2s; }
+        .peer-item:hover { background: #f8faff; }
+        .btn-select { background: #27ae60; padding: 6px 12px; font-size: 0.85em; }
+        .btn-select.btn-c { background: #8e44ad; }
+
+        .tag { display: inline-block; background: #e9ecef; padding: 2px 8px; border-radius: 4px; font-size: 0.75em; margin-right: 4px; margin-top: 4px; color: #444; }
+        .tag-success { background: #27ae60; color: white; }
+        
+        .success-banner { background: #d4efdf; color: #155724; padding: 20px; border-radius: 8px; text-align: center; margin-top: 20px; font-weight: bold; border: 1px solid #c3e6cb; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Buscador de Grupos</h1>
-    <p style="text-align:center; color:#666; margin-bottom:25px;">Herramienta para Profesores</p>
+    <h1>Constructor de Grupos Interactivo</h1>
 
-    <!-- PASO 1: CONECTAR -->
-    <div class="step-box">
-        <span class="step-title">Paso 1: Pegar el enlace de Google Sheets</span>
-        <small>Asegúrate de que el archivo esté compartido como "Cualquier persona con el enlace".</small>
+    <!-- PASO 1: CONEXIÓN -->
+    <div class="card" id="connCard">
+        <label><strong>1. Conectar Google Sheet</strong></label>
         <div class="input-group">
-            <input type="text" id="sheetUrl" placeholder="Pega aquí la dirección (URL) de tu Google Sheet..." />
-            <button onclick="connectSheet()">Conectar</button>
+            <input type="text" id="sheetUrl" placeholder="Pega el enlace de tu Google Sheet..." />
+            <button onclick="connect()">Cargar Datos</button>
         </div>
-        <div id="statusBox" class="status"></div>
+        <div id="status" style="margin-top:10px; font-size:0.9em; display:none;"></div>
     </div>
 
-    <!-- PASO 2: BUSCAR -->
-    <div id="searchSection">
-        <span class="step-title">Paso 2: Buscar un alumno para ver sus grupos</span>
-        <div class="input-group">
-            <input type="text" id="studentSearch" placeholder="Nombre del alumno..." onkeyup="if(event.key==='Enter') findGroups()" />
-            <button onclick="findGroups()" style="background-color:#27ae60;">Buscar Grupos</button>
+    <!-- PANEL DE CONSTRUCCIÓN -->
+    <div id="builderPanel" class="selection-panel">
+        <div style="display:flex; justify-content:space-between;">
+            <strong>🔨 Armando Grupo para: <span id="currentSubjectDisplay">-</span></strong>
+            <button onclick="resetBuilder()" style="background:rgba(255,255,255,0.2); padding:2px 10px; font-size:0.7em;">Reiniciar Todo</button>
         </div>
-        <div id="results"></div>
+        <div class="selection-grid">
+            <div class="slot filled" id="slot1">Alumno A</div>
+            <div class="slot" id="slot2">B...</div>
+            <div class="slot" id="slot3">C...</div>
+        </div>
     </div>
+
+    <!-- BUSCADOR -->
+    <div id="searchSection" style="display:none;">
+        <div class="card">
+            <label><strong>2. Iniciar con un Alumno</strong></label>
+            <div class="input-group">
+                <input type="text" id="studentSearch" placeholder="Escribe el nombre del alumno A..." onkeyup="if(event.key==='Enter') startAnalysis()" />
+                <button onclick="startAnalysis()" style="background:#27ae60;">Buscar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULTADOS DINÁMICOS -->
+    <div id="results"></div>
 </div>
 
 <script>
-    let data = [];
+    let rawData = [];
+    let studentA = null;
+    let studentB = null;
+    let studentC = null;
+    let activeSubject = null;
 
-    async function connectSheet() {
-        const urlInput = document.getElementById('sheetUrl').value.trim();
-        const status = document.getElementById('statusBox');
-        
-        // Extraer el ID automáticamente de la URL
-        const matches = urlInput.match(/\/d\/([a-zA-Z0-9-_]+)/);
-        if (!matches) return alert("El enlace no parece ser válido. Asegúrate de copiarlo de la barra de direcciones.");
-        
-        const sheetId = matches[1];
-        status.style.display = "block";
-        status.style.background = "#fff3cd";
-        status.textContent = "Conectando con la nube...";
-
-        const exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
-
+    async function connect() {
+        const url = document.getElementById('sheetUrl').value.trim();
+        const m = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+        if (!m) return alert("URL no válida.");
         try {
-            const resp = await fetch(exportUrl);
-            if (!resp.ok) throw new Error();
-            const csv = await resp.text();
+            const r = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv`);
+            const csv = await r.text();
             const wb = XLSX.read(csv, { type: 'string' });
-            data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-            
-            status.style.background = "#d4efdf";
-            status.style.color = "#155724";
-            status.textContent = "✅ ¡Listo! Lista de alumnos cargada.";
+            rawData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            document.getElementById('status').innerHTML = "✅ Base de datos conectada.";
+            document.getElementById('status').style.display = "block";
             document.getElementById('searchSection').style.display = "block";
-        } catch (e) {
-            status.style.background = "#f8d7da";
-            status.style.color = "#721c24";
-            status.textContent = "❌ Error. Verifica que el Google Sheet esté compartido públicamente.";
-        }
+            document.getElementById('connCard').style.display = "none";
+        } catch (e) { alert("Error al conectar."); }
     }
 
-    function findGroups() {
+    function startAnalysis() {
         const name = document.getElementById('studentSearch').value.trim().toLowerCase();
+        studentA = rawData.find(s => (s.Name || s.Nombre || Object.values(s)[0]).toString().toLowerCase().includes(name));
+        if (!studentA) return alert("Alumno no encontrado.");
+        
+        studentB = null;
+        studentC = null;
+        activeSubject = null;
+        renderBuilder();
+        renderSubjects();
+    }
+
+    function renderBuilder() {
+        document.getElementById('builderPanel').style.display = "block";
+        const nameA = studentA.Name || studentA.Nombre || Object.values(studentA)[0];
+        document.getElementById('slot1').textContent = nameA;
+        
+        const s2 = document.getElementById('slot2');
+        if (studentB) {
+            s2.textContent = studentB.Name || studentB.Nombre || Object.values(studentB)[0];
+            s2.classList.add('filled');
+        } else {
+            s2.textContent = "B...";
+            s2.classList.remove('filled');
+        }
+
+        const s3 = document.getElementById('slot3');
+        if (studentC) {
+            s3.textContent = studentC.Name || studentC.Nombre || Object.values(studentC)[0];
+            s3.classList.add('complete');
+        } else {
+            s3.textContent = "C...";
+            s3.classList.remove('complete');
+        }
+        document.getElementById('currentSubjectDisplay').textContent = activeSubject || "-";
+    }
+
+    function renderSubjects() {
         const results = document.getElementById('results');
         results.innerHTML = "";
-        if (!name) return;
 
-        const target = data.find(s => 
-            (s.Name || s.Nombre || Object.values(s)[0]).toString().toLowerCase().includes(name)
-        );
+        if (studentC) {
+            // Calcular intersección real de materias "Esperado" para los TRES
+            const tEspA = Object.keys(studentA).filter(k => !["Name", "Nombre", "__rowNum__"].includes(k) && studentA[k] === "Esperado");
+            const tEspB = Object.keys(studentB).filter(k => studentB[k] === "Esperado");
+            const tEspC = Object.keys(studentC).filter(k => studentC[k] === "Esperado");
 
-        if (!target) {
-            results.innerHTML = "<p style='color:red; margin-top:15px;'>No se encontró al alumno.</p>";
+            const finalCommon = tEspA.filter(sub => tEspB.includes(sub) && tEspC.includes(sub));
+
+            results.innerHTML = `
+                <div class="success-banner">
+                    <div style="font-size: 1.2em; margin-bottom: 10px;">🎉 ¡Grupo completado con éxito!</div>
+                    <div style="font-weight: normal; margin-bottom: 15px;">
+                        Los tres integrantes comparten <strong>${finalCommon.length}</strong> materias en nivel Esperado:
+                    </div>
+                    <div>
+                        ${finalCommon.map(s => `<span class="tag tag-success">${s}</span>`).join("")}
+                    </div>
+                </div>
+            `;
             return;
         }
 
-        const targetName = target.Name || target.Nombre || Object.values(target)[0];
-        const targetEsp = Object.keys(target).filter(k => 
-            !["Name", "Nombre", "__rowNum__"].includes(k) && target[k] === "Esperado"
-        );
+        const tEspA = Object.keys(studentA).filter(k => !["Name", "Nombre", "__rowNum__"].includes(k) && studentA[k] === "Esperado");
 
-        results.innerHTML = `<h3 style="margin-top:20px;">Grupos para: ${targetName}</h3>`;
-
-        const candidates = data.filter(s => {
-            const sName = s.Name || s.Nombre || Object.values(s)[0];
-            if (sName === targetName) return false;
-            return targetEsp.filter(sub => s[sub] === "Esperado").length >= 2;
-        });
-
-        const groupsFound = [];
-        for (let i = 0; i < candidates.length; i++) {
-            for (let j = i + 1; j < candidates.length; j++) {
-                const sA = candidates[i];
-                const sB = candidates[j];
-                const common = targetEsp.filter(sub => sA[sub] === "Esperado" && sB[sub] === "Esperado");
-                if (common.length >= 2) {
-                    groupsFound.push({
-                        p1: sA.Name || sA.Nombre || Object.values(sA)[0],
-                        p2: sB.Name || sB.Nombre || Object.values(sB)[0],
-                        subs: common
-                    });
-                }
+        tEspA.forEach(subject => {
+            let peers = [];
+            if (studentB && activeSubject === subject) {
+                peers = rawData.filter(s => {
+                    const sName = s.Name || s.Nombre || Object.values(s)[0];
+                    const aName = studentA.Name || studentA.Nombre || Object.values(studentA)[0];
+                    const bName = studentB.Name || studentB.Nombre || Object.values(studentB)[0];
+                    if (sName === aName || sName === bName) return false;
+                    if (s[subject] !== "Esperado") return false;
+                    const commonWithA = tEspA.filter(sub => s[sub] === "Esperado");
+                    const tEspB = Object.keys(studentB).filter(k => studentB[k] === "Esperado");
+                    const commonWithB = tEspB.filter(sub => s[sub] === "Esperado");
+                    return commonWithA.length >= 2 && commonWithB.length >= 2;
+                });
+            } else if (!studentB) {
+                peers = rawData.filter(s => {
+                    const sName = s.Name || s.Nombre || Object.values(s)[0];
+                    const aName = studentA.Name || studentA.Nombre || Object.values(studentA)[0];
+                    return sName !== aName && s[subject] === "Esperado";
+                });
             }
-        }
 
-        if (groupsFound.length === 0) {
-            results.innerHTML += "<p>No hay grupos de 3 con al menos 2 materias comunes.</p>";
-        } else {
-            groupsFound.forEach((g, idx) => {
-                const div = document.createElement('div');
-                div.className = 'group-card';
-                div.innerHTML = `
-                    <div class="group-header">Grupo #${idx + 1} <span>${g.subs.length} materias comunes</span></div>
-                    <div class="group-members">
-                        1. ${targetName} (Tú)<br>2. ${g.p1}<br>3. ${g.p2}
-                    </div>
-                    <div class="shared-list">
-                        Materias: ${g.subs.map(s => `<span class="badge">${s}</span>`).join("")}
-                    </div>
-                `;
-                results.appendChild(div);
-            });
-        }
+            if (studentB && activeSubject !== subject) return;
+
+            const acc = document.createElement('div');
+            acc.className = 'subject-box';
+            const isOpen = studentB ? 'active' : '';
+
+            acc.innerHTML = `
+                <div class="subject-header" onclick="this.nextElementSibling.classList.toggle('active')">
+                    <span>${studentB ? '🎯 Selecciona al integrante final para ' : '📚 '}${subject}</span>
+                    <span style="font-size:0.8em; opacity:0.7;">${peers.length} disponibles</span>
+                </div>
+                <div class="subject-content ${isOpen}">
+                    ${peers.map(p => {
+                        const pName = p.Name || p.Nombre || Object.values(p)[0];
+                        const commonA = tEspA.filter(sub => p[sub] === "Esperado");
+                        return `
+                            <div class="peer-item">
+                                <div><strong>${pName}</strong><br>${commonA.map(c => `<span class="tag">${c}</span>`).join("")}</div>
+                                <div>
+                                    <button class="btn-select ${studentB ? 'btn-c' : ''}" 
+                                        onclick="${studentB ? `selectC('${pName}')` : `selectB('${pName}', '${subject}')`}">
+                                        ${studentB ? 'Elegir como C' : 'Elegir como B'}
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                    ${peers.length === 0 ? '<p>No hay candidatos disponibles.</p>' : ''}
+                </div>
+            `;
+            results.appendChild(acc);
+        });
+    }
+
+    function selectB(name, subject) {
+        studentB = rawData.find(s => (s.Name || s.Nombre || Object.values(s)[0]) === name);
+        activeSubject = subject;
+        renderBuilder();
+        renderSubjects();
+    }
+
+    function selectC(name) {
+        studentC = rawData.find(s => (s.Name || s.Nombre || Object.values(s)[0]) === name);
+        renderBuilder();
+        renderSubjects();
+    }
+
+    function resetBuilder() {
+        studentB = null; studentC = null; activeSubject = null;
+        renderBuilder(); renderSubjects();
     }
 </script>
-
 </body>
 </html>
