@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grupos Escolares - Conexión Simple</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f8f9fa; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { color: #1e3799; text-align: center; margin-bottom: 5px; }
+        .step-box { background: #f1f2f6; border-radius: 8px; padding: 15px; margin-bottom: 20px; border-left: 4px solid #1e3799; }
+        .step-title { font-weight: bold; color: #1e3799; display: block; margin-bottom: 5px; }
+        .input-group { display: flex; gap: 10px; margin-top: 10px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 15px; }
+        button { background-color: #4a69bd; color: white; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:hover { background-color: #1e3799; }
+        .status { margin-top: 10px; padding: 10px; border-radius: 6px; display: none; text-align: center; font-size: 0.9em; }
+        #searchSection { margin-top: 30px; padding-top: 20px; border-top: 2px dashed #eee; display: none; }
+        .group-card { border: 1px solid #ddd; border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        .group-header { background: #f8f9fa; padding: 10px 15px; border-bottom: 1px solid #ddd; font-weight: bold; display: flex; justify-content: space-between; }
+        .group-members { padding: 15px; line-height: 1.6; }
+        .shared-list { background: #e3fcef; padding: 8px 15px; font-size: 0.85em; color: #155724; border-top: 1px solid #d4edda; }
+        .badge { background: #27ae60; color: white; padding: 2px 8px; border-radius: 10px; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Buscador de Grupos</h1>
+    <p style="text-align:center; color:#666; margin-bottom:25px;">Herramienta para Profesores</p>
+
+    <!-- PASO 1: CONECTAR -->
+    <div class="step-box">
+        <span class="step-title">Paso 1: Pegar el enlace de Google Sheets</span>
+        <small>Asegúrate de que el archivo esté compartido como "Cualquier persona con el enlace".</small>
+        <div class="input-group">
+            <input type="text" id="sheetUrl" placeholder="Pega aquí la dirección (URL) de tu Google Sheet..." />
+            <button onclick="connectSheet()">Conectar</button>
+        </div>
+        <div id="statusBox" class="status"></div>
+    </div>
+
+    <!-- PASO 2: BUSCAR -->
+    <div id="searchSection">
+        <span class="step-title">Paso 2: Buscar un alumno para ver sus grupos</span>
+        <div class="input-group">
+            <input type="text" id="studentSearch" placeholder="Nombre del alumno..." onkeyup="if(event.key==='Enter') findGroups()" />
+            <button onclick="findGroups()" style="background-color:#27ae60;">Buscar Grupos</button>
+        </div>
+        <div id="results"></div>
+    </div>
+</div>
+
+<script>
+    let data = [];
+
+    async function connectSheet() {
+        const urlInput = document.getElementById('sheetUrl').value.trim();
+        const status = document.getElementById('statusBox');
+        
+        // Extraer el ID automáticamente de la URL
+        const matches = urlInput.match(/\/d\/([a-zA-Z0-9-_]+)/);
+        if (!matches) return alert("El enlace no parece ser válido. Asegúrate de copiarlo de la barra de direcciones.");
+        
+        const sheetId = matches[1];
+        status.style.display = "block";
+        status.style.background = "#fff3cd";
+        status.textContent = "Conectando con la nube...";
+
+        const exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+
+        try {
+            const resp = await fetch(exportUrl);
+            if (!resp.ok) throw new Error();
+            const csv = await resp.text();
+            const wb = XLSX.read(csv, { type: 'string' });
+            data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            
+            status.style.background = "#d4efdf";
+            status.style.color = "#155724";
+            status.textContent = "✅ ¡Listo! Lista de alumnos cargada.";
+            document.getElementById('searchSection').style.display = "block";
+        } catch (e) {
+            status.style.background = "#f8d7da";
+            status.style.color = "#721c24";
+            status.textContent = "❌ Error. Verifica que el Google Sheet esté compartido públicamente.";
+        }
+    }
+
+    function findGroups() {
+        const name = document.getElementById('studentSearch').value.trim().toLowerCase();
+        const results = document.getElementById('results');
+        results.innerHTML = "";
+        if (!name) return;
+
+        const target = data.find(s => 
+            (s.Name || s.Nombre || Object.values(s)[0]).toString().toLowerCase().includes(name)
+        );
+
+        if (!target) {
+            results.innerHTML = "<p style='color:red; margin-top:15px;'>No se encontró al alumno.</p>";
+            return;
+        }
+
+        const targetName = target.Name || target.Nombre || Object.values(target)[0];
+        const targetEsp = Object.keys(target).filter(k => 
+            !["Name", "Nombre", "__rowNum__"].includes(k) && target[k] === "Esperado"
+        );
+
+        results.innerHTML = `<h3 style="margin-top:20px;">Grupos para: ${targetName}</h3>`;
+
+        const candidates = data.filter(s => {
+            const sName = s.Name || s.Nombre || Object.values(s)[0];
+            if (sName === targetName) return false;
+            return targetEsp.filter(sub => s[sub] === "Esperado").length >= 2;
+        });
+
+        const groupsFound = [];
+        for (let i = 0; i < candidates.length; i++) {
+            for (let j = i + 1; j < candidates.length; j++) {
+                const sA = candidates[i];
+                const sB = candidates[j];
+                const common = targetEsp.filter(sub => sA[sub] === "Esperado" && sB[sub] === "Esperado");
+                if (common.length >= 2) {
+                    groupsFound.push({
+                        p1: sA.Name || sA.Nombre || Object.values(sA)[0],
+                        p2: sB.Name || sB.Nombre || Object.values(sB)[0],
+                        subs: common
+                    });
+                }
+            }
+        }
+
+        if (groupsFound.length === 0) {
+            results.innerHTML += "<p>No hay grupos de 3 con al menos 2 materias comunes.</p>";
+        } else {
+            groupsFound.forEach((g, idx) => {
+                const div = document.createElement('div');
+                div.className = 'group-card';
+                div.innerHTML = `
+                    <div class="group-header">Grupo #${idx + 1} <span>${g.subs.length} materias comunes</span></div>
+                    <div class="group-members">
+                        1. ${targetName} (Tú)<br>2. ${g.p1}<br>3. ${g.p2}
+                    </div>
+                    <div class="shared-list">
+                        Materias: ${g.subs.map(s => `<span class="badge">${s}</span>`).join("")}
+                    </div>
+                `;
+                results.appendChild(div);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
